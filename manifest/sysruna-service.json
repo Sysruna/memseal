@@ -1,0 +1,31 @@
+{
+  "name": "memseal",
+  "service_urn": "urn:x-sysruna:adapter:sysruna/memseal@0.2.2",
+  "version": "0.2.2",
+  "contracts_version": "0.2.2",
+  "mcp_protocol_version": "2026-07-28",
+  "status": "public",
+  "layer": "memory",
+  "repository": "https://github.com/Sysruna/memseal",
+  "homepage": "https://www.sysruna.com",
+  "license": "Apache-2.0",
+  "summary": "Korean-native, pre-memory PII-gated, bi-temporal hierarchical memory engine with fact superseding, provenance ACL, and v0.2.2 revocation receipts.",
+  "interfaces": [
+    "http",
+    "mcp"
+  ],
+  "healthPath": "/health",
+  "readyPath": "/ready",
+  "mcpEndpoint": "/mcp",
+  "authModes": [
+    "bearer",
+    "ufq-id",
+    "oauth2.1"
+  ],
+  "mcpTools": [
+    "memseal_remember",
+    "memseal_recall",
+    "memseal_core",
+    "memseal_forget"
+  ]
+}

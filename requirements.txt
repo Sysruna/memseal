@@ -1,0 +1,1 @@
+# Zero runtime dependencies (Python 3.10+ stdlib)

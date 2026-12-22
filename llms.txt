@@ -1,0 +1,8 @@
+# memseal
+
+> Korean-native, pre-memory PII-gated, bi-temporal hierarchical memory engine with fact superseding, provenance ACL, and v0.2.2 revocation receipts.
+
+- [README.md](https://github.com/Sysruna/memseal/blob/main/README.md)
+- [manifest/sysruna-service.json](https://github.com/Sysruna/memseal/blob/main/manifest/sysruna-service.json)
+- [schemas/contracts/contracts.lock.json](https://github.com/Sysruna/memseal/blob/main/schemas/contracts/contracts.lock.json)
+- Homepage: https://www.sysruna.com
