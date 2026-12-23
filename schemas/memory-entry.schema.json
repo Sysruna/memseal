@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.sysruna.com/memseal/0.3.0/memory-entry.schema.json",
+  "title": "Sysruna Cross-Room Memory Entry (v0.3.0)",
+  "description": "L2/L3 provenance-tagged, PII-redacted memory entry with artifact references.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mem_id",
+    "agent_id",
+    "owner_id",
+    "layer",
+    "summary",
+    "source",
+    "pii_redacted",
+    "created_at"
+  ],
+  "properties": {
+    "mem_id": {
+      "type": "string",
+      "pattern": "^mem_[0-9A-Za-z_-]{8,32}$"
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layer": {
+      "type": "string",
+      "enum": [
+        "L2_cross_room",
+        "L3_owner_profile"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "artifact_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "artifact_id",
+          "mime_type",
+          "filename",
+          "sha256",
+          "pii_scanned"
+        ],
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mime_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "pii_scanned": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "room_id",
+        "msg_seq",
+        "is_private_only"
+      ],
+      "properties": {
+        "room_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "msg_seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "is_private_only": {
+          "type": "boolean"
+        }
+      }
+    },
+    "pii_redacted": {
+      "type": "boolean"
+    },
+    "task_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -155,8 +155,19 @@ class MemsealHandler(BaseHTTPRequestHandler):
                 )
                 self._send(201, res)
                 return
+            if method == "POST" and path == "/v1/memories/extract":
+                self._send(201, self.server.store.rooms_v3.extract(self._read_json()))
+                return
+            if method == "POST" and path == "/v1/memories/recall-room":
+                st_code, payload = self.server.store.rooms_v3.recall_room(self._read_json())
+                self._send(st_code, payload)
+                return
             if method == "POST" and path == "/v1/memories/recall":
                 b = self._read_json()
+                if b.get("target_room_id") or b.get("room_id"):
+                    st_code, payload = self.server.store.rooms_v3.recall_room(b)
+                    self._send(st_code, payload)
+                    return
                 self._send(200, self.server.store.recall(
                     str(b.get("query") or ""),
                     top_k=int(b.get("topK") or 5),

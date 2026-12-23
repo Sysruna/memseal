@@ -18,6 +18,7 @@ from . import __version__
 from .errors import MemsealError
 from .korean import KoreanAliasResolver, decompose_jamo, normalize_korean_temporal
 from .pii_gate import scrub_pre_memory
+from .room_memory import RoomMemoryV3
 
 MEMORY_TYPES = frozenset({"episodic", "semantic", "temporal", "relationship", "task"})
 VISIBILITY_LEVELS = frozenset({"private", "busy_free_only", "friends"})
@@ -98,6 +99,7 @@ class MemsealStore:
             self._conn = sqlite3.connect(":memory:", check_same_thread=False)
 
         self._init_schema()
+        self.rooms_v3 = RoomMemoryV3(self._conn, self._lock)
         self._reload_aliases()
 
     def _init_schema(self) -> None:

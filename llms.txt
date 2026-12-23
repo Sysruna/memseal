@@ -6,3 +6,6 @@
 - [manifest/sysruna-service.json](https://github.com/Sysruna/memseal/blob/main/manifest/sysruna-service.json)
 - [schemas/contracts/contracts.lock.json](https://github.com/Sysruna/memseal/blob/main/schemas/contracts/contracts.lock.json)
 - Homepage: https://www.sysruna.com
+
+## RFC-001 (v2) — v0.3.0
+- RFC-001 (v2) 3-layer room memory (`room_memories_v3`, L1/L2/L3, `POST /v1/memories/extract` with PII-scan enforcement HTTP 422, `POST /v1/memories/recall-room` zero-leak HTTP 202 and single-use JCS proof release).

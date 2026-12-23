@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "memseal"
-version = "0.2.2"
+version = "0.3.0"
 description = "Korean-native, pre-memory PII-gated, bi-temporal hierarchical memory engine with fact superseding, provenance ACL, and v0.2.2 revocation receipts."
 readme = "README.md"
 license = { text = "Apache-2.0" }
