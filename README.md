@@ -45,3 +45,7 @@ Licensed under the [Apache License 2.0](LICENSE).
 ## RFC-001 (v2) Compatibility (`v0.3.0`)
 
 RFC-001 (v2) 3-layer room memory (`room_memories_v3`, L1/L2/L3, `POST /v1/memories/extract` with PII-scan enforcement HTTP 422, `POST /v1/memories/recall-room` zero-leak HTTP 202 and single-use JCS proof release).
+
+---
+
+Homepage: https://www.sysruna.com
