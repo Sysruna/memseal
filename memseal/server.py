@@ -177,6 +177,13 @@ class MemsealHandler(BaseHTTPRequestHandler):
                     include_historical=bool(b.get("includeHistorical", False)),
                 ))
                 return
+            if method == "POST" and path == "/v1/memories/export-md":
+                b = self._read_json()
+                self._send(200, self.server.store.export_markdown_snapshot(
+                    user_profile=b.get("userProfile"),
+                    source_type=str(b.get("sourceType") or "owner_direct"),
+                ))
+                return
             if method == "POST" and path == "/v1/memories/forget":
                 b = self._read_json()
                 trace_hdr = (self.headers.get("X-Trace-Id") or self.headers.get("X-Request-Id") or "").strip() or None

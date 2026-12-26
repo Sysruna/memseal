@@ -17,7 +17,9 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from . import __version__
 from .errors import MemsealError
 from .korean import KoreanAliasResolver, decompose_jamo, normalize_korean_temporal
-from .pii_gate import scrub_pre_memory
+import os
+from pathlib import Path
+from .pii_gate import check_memory_poisoning, scrub_pre_memory
 from .room_memory import RoomMemoryV3
 
 MEMORY_TYPES = frozenset({"episodic", "semantic", "temporal", "relationship", "task"})
@@ -193,6 +195,17 @@ class MemsealStore:
         raw_content = str(content or "").strip()
         if not raw_content:
             raise MemsealError("Memory content cannot be empty", 400, "empty_content", "Bad Request", retryable=False)
+
+        # Memory Poisoning Guard: block prompt-injection / exfil rules before persistence
+        _safe, _reason = check_memory_poisoning(raw_content)
+        if not _safe:
+            raise MemsealError(
+                f"Memory write blocked by poisoning guard ({_reason}).",
+                422,
+                "memory_poisoning_blocked",
+                "Unprocessable Entity",
+                retryable=False,
+            )
 
         # Pre-Memory PII & Financial Gate BEFORE SQLite write
         gate = scrub_pre_memory(raw_content, vault_sink=self.vault_sink)
@@ -520,3 +533,141 @@ class MemsealStore:
             "entityClusters": len(self.aliases._canonical_aliases),
             "coreMemoryMaxTokens": CORE_MEMORY_MAX_TOKENS,
         }
+
+    def export_markdown_snapshot(
+        self,
+        *,
+        snapshot_dir: Optional[str] = None,
+        user_profile: Optional[str] = None,
+        source_type: str = "owner_direct",
+    ) -> Dict[str, Any]:
+        """Export bounded MEMORY.md (<=25KB) and optional USER.md (<=200L, User Statement Primacy)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT memory_id, memory_type, content, valid_from, valid_until, pinned_core "
+                "FROM memories ORDER BY pinned_core DESC, recorded_at DESC LIMIT 500"
+            ).fetchall()
+        lines = ["# MEMORY", "", f"> Active exported items: {len(rows)}", ""]
+        for mid, mtype, content, vf, vu, pinned in rows:
+            star = " [core]" if pinned else ""
+            meta = f"<!-- id={mid} type={mtype} valid_from={vf or ''} valid_until={vu or ''} -->"
+            lines.append(f"- **[{mtype}{star}]** {content} {meta}")
+        mem_cap = cap_memory_md("\n".join(lines) + "\n")
+        out: Dict[str, Any] = {
+            "memoryMd": mem_cap["content"],
+            "memoryBytes": mem_cap["bytes"],
+            "memoryTruncated": mem_cap["truncated"],
+        }
+        user_cap: Optional[Dict[str, Any]] = None
+        if user_profile is not None:
+            # User Statement Primacy: inferred updates cannot overwrite USER.md
+            if source_type != "owner_direct":
+                raise MemsealError(
+                    "USER.md can only be updated with sourceType='owner_direct' (User Statement Primacy).",
+                    403,
+                    "user_statement_primacy",
+                    "Forbidden",
+                    retryable=False,
+                )
+            ok_u, reason_u = check_memory_poisoning(user_profile)
+            if not ok_u:
+                raise MemsealError(
+                    f"USER.md write blocked by poisoning guard ({reason_u}).",
+                    422,
+                    "memory_poisoning_blocked",
+                    "Unprocessable Entity",
+                    retryable=False,
+                )
+            user_cap = cap_user_md(user_profile)
+            out["userMd"] = user_cap["content"]
+            out["userLines"] = user_cap["lineCount"]
+            out["userTruncated"] = user_cap["truncated"]
+        if snapshot_dir:
+            base = Path(snapshot_dir)
+            atomic_write_text(base / "MEMORY.md", mem_cap["content"])
+            if user_cap is not None:
+                atomic_write_text(base / "USER.md", user_cap["content"])
+            out["written"] = True
+        return out
+
+
+
+USER_MD_MAX_LINES = 200
+MEMORY_MD_MAX_BYTES = 25 * 1024
+
+
+def atomic_write_text(file_path: str | Path, content: str, mode: int = 0o600) -> None:
+    """Non-in-place crash-safe atomic file swap (temp -> fsync -> os.replace)."""
+    fp = Path(file_path)
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    tmp = fp.parent / f".{fp.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(str(tmp), str(fp))
+        try:
+            os.chmod(str(fp), mode)
+        except OSError:
+            pass
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+def cap_user_md(content: str, max_lines: int = USER_MD_MAX_LINES) -> Dict[str, Any]:
+    lines = str(content or "").splitlines()
+    truncated = len(lines) > max_lines
+    kept = lines[:max_lines] if truncated else lines
+    return {"content": "\n".join(kept), "lineCount": len(kept), "truncated": truncated}
+
+
+def cap_memory_md(content: str, max_bytes: int = MEMORY_MD_MAX_BYTES) -> Dict[str, Any]:
+    norm = str(content or "")
+    raw_bytes = len(norm.encode("utf-8"))
+    if raw_bytes <= max_bytes:
+        return {"content": norm, "bytes": raw_bytes, "truncated": False}
+    notice = "\n> _(25KB cap reached: older entries summarized/archived)_\n"
+    budget = max(256, max_bytes - len(notice.encode("utf-8")))
+    kept: List[str] = []
+    used = 0
+    for line in norm.splitlines():
+        lb = len((line + "\n").encode("utf-8"))
+        if used + lb > budget:
+            break
+        kept.append(line)
+        used += lb
+    out = "\n".join(kept).rstrip() + "\n" + notice
+    return {"content": out, "bytes": len(out.encode("utf-8")), "truncated": True}
+
+
+def redact_markdown_cascade(root_dir: str | Path, needle: str, mask: str = "••••••••") -> Dict[str, int]:
+    """Cascade redaction across exported markdown/json snapshot files (non-in-place atomic swap)."""
+    target = str(needle or "")
+    if len(target) < 4:
+        return {"filesScanned": 0, "filesRedacted": 0, "replacements": 0}
+    base = Path(root_dir)
+    if not base.exists():
+        return {"filesScanned": 0, "filesRedacted": 0, "replacements": 0}
+    scanned = 0
+    redacted = 0
+    repls = 0
+    for fp in base.rglob("*"):
+        if not fp.is_file() or fp.suffix.lower() not in (".md", ".json", ".jsonl"):
+            continue
+        scanned += 1
+        try:
+            orig = fp.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if target in orig:
+            cnt = orig.count(target)
+            atomic_write_text(fp, orig.replace(target, mask))
+            redacted += 1
+            repls += cnt
+    return {"filesScanned": scanned, "filesRedacted": redacted, "replacements": repls}

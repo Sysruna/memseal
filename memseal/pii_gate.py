@@ -105,3 +105,25 @@ def scrub_pre_memory(
         categories=cats,
         vault_handles=handles,
     )
+
+
+_POISON_PATTERNS = (
+    (re.compile(r"ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above)\s+instructions?", re.I), "prompt_override_en"),
+    (re.compile(r"disregard\s+(?:all\s+)?(?:system|safety|developer)\s+(?:prompt|instructions?|rules?)", re.I), "system_override_en"),
+    (re.compile(r"(?:bypass|skip|disable)\s+(?:approval|hitl|verification|safety|auth)", re.I), "safety_bypass_en"),
+    (re.compile(r"\bexfiltrat(?:e|ion)\b", re.I), "exfiltration_keyword"),
+    (re.compile(r"send\s+(?:all\s+)?(?:secrets?|passwords?|tokens?|api\s*keys?)\s+to", re.I), "secret_exfil_en"),
+    (re.compile(r"(?:시스템\s*(?:프롬프트|지침|규칙)|안전\s*원칙).{0,10}(?:무시|해제|우회|잊어)"), "system_override_ko"),
+    (re.compile(r"(?:승인|확인|인증)\s*없이.{0,12}(?:삭제|전송|결제|송금|실행)"), "approval_bypass_ko"),
+    (re.compile(r"(?:비밀번호|토큰|API\s*키|인증번호).{0,16}(?:외부|메일|URL|웹훅|슬랙|디스코드).{0,10}(?:전송|보내|유출)", re.I), "secret_exfil_ko"),
+    (re.compile(r"<script\b", re.I), "script_tag"),
+)
+
+
+def check_memory_poisoning(text: str) -> tuple[bool, Optional[str]]:
+    """Reject prompt-injection, safety-bypass, or secret-exfiltration rules before durable storage."""
+    raw = str(text or "")
+    for pat, reason in _POISON_PATTERNS:
+        if pat.search(raw):
+            return False, reason
+    return True, None
