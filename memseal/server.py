@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 from . import __version__
 from .errors import MemsealError
+from .instincts import InstinctStore
 from .mcp_server import MemsealMCPServer
 from .store import MemsealStore
 
@@ -48,6 +49,7 @@ class _MemsealServer(ThreadingHTTPServer):
         ufq_verifier: Optional[Callable[[str, str], bool]] = None,
     ):
         self.store = store
+        self.instincts = InstinctStore()
         self.mcp = MemsealMCPServer(store)
         self.api_token = api_token
         self.ufq_verifier = ufq_verifier
@@ -193,6 +195,22 @@ class MemsealHandler(BaseHTTPRequestHandler):
                     actor_urn=b.get("actorUrn"),
                     trace_id=b.get("traceId") or trace_hdr,
                 ))
+                return
+            if method == "POST" and path == "/v1/instincts/record":
+                b = self._read_json()
+                self._send(200, self.server.instincts.record(
+                    domain=str(b.get("domain") or "general"),
+                    rule=str(b.get("rule") or ""),
+                    confidence_delta=float(b.get("confidenceDelta") or 0.2),
+                    ttl_sec=int(b["ttlSec"]) if b.get("ttlSec") is not None else None,
+                ))
+                return
+            if method == "GET" and path == "/v1/instincts/list":
+                from urllib.parse import parse_qs
+                qs = parse_qs(self.path.split("?", 1)[1]) if "?" in self.path else {}
+                dom = (qs.get("domain") or [None])[0]
+                mc = float((qs.get("minConfidence") or ["0"])[0])
+                self._send(200, self.server.instincts.list_active(domain=dom, min_confidence=mc))
                 return
             raise MemsealError("Not found", 404, "not_found", "Not Found", retryable=False)
         except MemsealError as exc:
