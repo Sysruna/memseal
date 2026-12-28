@@ -9,3 +9,13 @@
 
 ## RFC-001 (v2) — v0.3.0
 - RFC-001 (v2) 3-layer room memory (`room_memories_v3`, L1/L2/L3, `POST /v1/memories/extract` with PII-scan enforcement HTTP 422, `POST /v1/memories/recall-room` zero-leak HTTP 202 and single-use JCS proof release).
+
+## Agent Quickstart & Machine Discovery
+- **Manifest**: [`manifest/sysruna-service.json`](./manifest/sysruna-service.json) (HTTP: `GET /.well-known/sysruna-service.json`)
+- **Agent Guide**: [`AGENTS.md`](./AGENTS.md)
+- **Contracts**: Byte-pinned Draft 2020-12 `v0.2.2` (`python3 tools/verify_contracts.py`)
+- **Protocol**: Stateless MCP `2026-07-28` (`POST /mcp`) · MCP tools: `memseal_remember`, `memseal_recall`, `memseal_core`, `memseal_forget`
+- **Auth & ToS**: `authModes`: `bearer, ufq-id, oauth2.1` (Tier 0 `browser-cookie`/`session-scrape`/`oauth-proxy` blocked with RFC 9457 `403`)
+- **Ecosystem Onboarding**:
+  - Multi-module planner: [`Sysruna/ereon`](https://github.com/Sysruna/ereon) (`GET /v1/onboarding/capabilities`, `POST /v1/onboarding/recommend`)
+  - Agent docking planner: [`Sysruna/syncdok`](https://github.com/Sysruna/syncdok) (`GET /api/onboarding/capabilities`, `POST /api/onboarding/recommend`)
