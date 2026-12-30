@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.sysruna/memseal",
+  "title": "Sysruna memseal",
+  "description": "Korean-native, pre-memory PII-gated, bi-temporal hierarchical memory engine with fact...",
+  "version": "0.3.0",
+  "websiteUrl": "https://www.sysruna.com/oss/memseal",
+  "repository": {
+    "url": "https://github.com/Sysruna/memseal",
+    "source": "github",
+    "id": "1507279883"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:8796/mcp"
+    }
+  ]
+}

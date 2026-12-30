@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "Sysruna/memseal"
+message: "If you use this software or specification, please cite it using the metadata from this file."
+type: software
+authors:
+  - name: "Sysruna Maintainers"
+repository-code: "https://github.com/Sysruna/memseal"
+url: "https://www.sysruna.com/oss/memseal"
+license: Apache-2.0
+version: "0.3.0"
